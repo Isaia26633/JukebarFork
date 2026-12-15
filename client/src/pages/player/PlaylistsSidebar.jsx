@@ -85,12 +85,6 @@ function AllowedPlaylists({ session, showToast }) {
   );
 }
 
-// thought about putting these in the .env but i decided against it env is long enough if you want to do so then by all meands go ahead
-const CREATE_PLAYLIST_FREE_SONGS = 5;
-const CREATE_PLAYLIST_EXTRA_SONG_AMOUNT = 25;
-const MAX_PLAYLIST_CREATE_SONGS = 30;
-const MIN_PLAYLIST_CREATE_SONGS = 2;
-
 function CreatePlaylistModal({ session, onClose, onCreated, showToast }) {
   const [name, setName] = useState('');
   const [query, setQuery] = useState('');
@@ -99,6 +93,11 @@ function CreatePlaylistModal({ session, onClose, onCreated, showToast }) {
   const [payment, setPayment] = useState(null);
   const [warnedSurcharge, setWarnedSurcharge] = useState(false);
   const { modal } = AntdApp.useApp();
+
+  const freeSongs = session?.createPlaylistFreeSongs ?? 5;
+  const extraSongAmount = session?.createPlaylistExtraSongAmount ?? 25;
+  const maxSongs = session?.maxPlaylistCreateSongs ?? 30;
+  const minSongs = session?.minPlaylistCreateSongs ?? 2;
 
   const search = async () => {
     if (query.trim().length < 2) return;
@@ -113,17 +112,17 @@ function CreatePlaylistModal({ session, onClose, onCreated, showToast }) {
   const toggle = (track) => {
     setPicked((list) => {
       if (list.some((t) => t.uri === track.uri)) return list.filter((t) => t.uri !== track.uri);
-      if (list.length >= MAX_PLAYLIST_CREATE_SONGS) {
-        showToast(`You can add up to ${MAX_PLAYLIST_CREATE_SONGS} songs when creating a playlist`, 'error');
+      if (list.length >= maxSongs) {
+        showToast(`You can add up to ${maxSongs} songs when creating a playlist`, 'error');
         return list;
       }
       const next = [...list, track];
-      // this notifies the user that adding more than 5 songs is a 25 digipog upcharge
-      if (!session?.isOwner && next.length === CREATE_PLAYLIST_FREE_SONGS + 1 && !warnedSurcharge) {
+      // this notifies the user that adding more than the free allowance is an upcharge
+      if (!session?.isOwner && next.length === freeSongs + 1 && !warnedSurcharge) {
         setWarnedSurcharge(true);
         modal.info({
           title: 'Heads up',
-          content: `The first ${CREATE_PLAYLIST_FREE_SONGS} songs are free, but every song you add after that costs an extra ${CREATE_PLAYLIST_EXTRA_SONG_AMOUNT} Digipogs.`,
+          content: `The first ${freeSongs} songs are free, but every song you add after that costs an extra ${extraSongAmount} Digipogs.`,
         });
       }
       return next;
@@ -142,22 +141,22 @@ function CreatePlaylistModal({ session, onClose, onCreated, showToast }) {
 
   const submit = () => {
     if (!name.trim()) { showToast('Playlist name is required', 'error'); return; }
-    if (picked.length < MIN_PLAYLIST_CREATE_SONGS) {
-      showToast(`Add at least ${MIN_PLAYLIST_CREATE_SONGS} songs to create a playlist`, 'error');
+    if (picked.length < minSongs) {
+      showToast(`Add at least ${minSongs} songs to create a playlist`, 'error');
       return;
     }
     if (session?.isOwner) { create(); return; }
     setPayment({ pendingAction: 'createPlaylist', songCount: picked.length, onSuccess: create });
   };
 
-  const extraSongs = Math.max(0, picked.length - CREATE_PLAYLIST_FREE_SONGS);
-  const extraCost = extraSongs * CREATE_PLAYLIST_EXTRA_SONG_AMOUNT;
+  const extraSongs = Math.max(0, picked.length - freeSongs);
+  const extraCost = extraSongs * extraSongAmount;
 
   return (
     <Modal open onCancel={onClose} footer={null} width={760} title="Create Custom Playlist" destroyOnClose className="playlist-modal-content">
       <p className="playlist-modal-help">
-        Name your playlist and add at least {MIN_PLAYLIST_CREATE_SONGS} songs — the first {CREATE_PLAYLIST_FREE_SONGS} are
-        included, and each song after that costs an extra {CREATE_PLAYLIST_EXTRA_SONG_AMOUNT} Digipogs.
+        Name your playlist and add at least {minSongs} songs — the first {freeSongs} are
+        included, and each song after that costs an extra {extraSongAmount} Digipogs.
       </p>
       <Form layout="vertical" onFinish={submit}>
         <Form.Item label="Playlist name">
@@ -192,7 +191,7 @@ function CreatePlaylistModal({ session, onClose, onCreated, showToast }) {
                     actions={[
                       <Button
                         key="add" size="small" type={isPicked ? 'default' : 'primary'}
-                        disabled={isPicked || (!isPicked && picked.length >= MAX_PLAYLIST_CREATE_SONGS)}
+                        disabled={isPicked || (!isPicked && picked.length >= maxSongs)}
                         onClick={() => toggle(t)}
                       >
                         {isPicked ? 'Added' : 'Add'}
@@ -209,7 +208,7 @@ function CreatePlaylistModal({ session, onClose, onCreated, showToast }) {
             {picked.length > 0 && (
               <>
                 <Text type="secondary" style={{ fontSize: '0.8em' }}>
-                  Selected ({picked.length}{!session?.isOwner ? `/${CREATE_PLAYLIST_FREE_SONGS} free` : ''}):
+                  Selected ({picked.length}{!session?.isOwner ? `/${freeSongs} free` : ''}):
                 </Text>
                 <List
                   className="playlist-selected-songs-scroll"
@@ -226,13 +225,13 @@ function CreatePlaylistModal({ session, onClose, onCreated, showToast }) {
         </div>
 
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', alignItems: 'center', marginTop: 16 }}>
-          {picked.length < MIN_PLAYLIST_CREATE_SONGS && (
+          {picked.length < minSongs && (
             <Text type="secondary" style={{ fontSize: '0.8em' }}>
-              Add {MIN_PLAYLIST_CREATE_SONGS - picked.length} more song{MIN_PLAYLIST_CREATE_SONGS - picked.length === 1 ? '' : 's'} to create
+              Add {minSongs - picked.length} more song{minSongs - picked.length === 1 ? '' : 's'} to create
             </Text>
           )}
           <Button onClick={onClose}>Cancel</Button>
-          <Button type="primary" htmlType="submit" disabled={picked.length < MIN_PLAYLIST_CREATE_SONGS}>Create</Button>
+          <Button type="primary" htmlType="submit" disabled={picked.length < minSongs}>Create</Button>
         </div>
       </Form>
       <PaymentModal request={payment} onClose={() => setPayment(null)} />

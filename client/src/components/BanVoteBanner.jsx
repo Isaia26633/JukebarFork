@@ -17,7 +17,7 @@ export function BanVoteBanner({ vote, onVote }) {
       title={vote.status || 'Ban vote in progress...'}
       extra={(
         <Button
-          type="text" size="small" style={{ color: '#000' }}
+          type="text" size="small"
           icon={minimized ? <PlusOutlined /> : <MinusOutlined />}
           title="Minimize/Maximize"
           onClick={() => setMinimized((m) => !m)}

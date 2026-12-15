@@ -14,7 +14,14 @@ async function request(path, options = {}) {
   }
 
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  let data = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      // Non-JSON bodies (HTML/proxy errors) — fall through to status-based message
+    }
+  }
 
   if (!res.ok) {
     const message = data?.message || data?.error || `Request failed (${res.status})`;

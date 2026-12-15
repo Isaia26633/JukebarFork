@@ -4,7 +4,7 @@ const db = require('../utils/database');
 const { spotifyApi, ensureSpotifyAccessToken } = require('../utils/spotify');
 const { isOwner } = require('../utils/owners');
 const { logTransaction } = require('./logging');
-const { isAuthenticated } = require('../middleware/auth');
+const { isAuthenticated, requireTeacherAccess } = require('../middleware/auth');
 const { getCurrentClassId, requestAndWaitForClassId } = require('./socket');
 const queueManager = require('../utils/queueManager');
 const { MODIFY, playbackRateLimit, executePlaybackModify } = require('../middleware/spotifyPlaybackRateLimit');
@@ -598,15 +598,6 @@ router.post('/api/custom-playlists/remove-song', isAuthenticated, async (req, re
         res.status(500).json({ ok: false, error: 'Failed to remove song from playlist' });
     }
 });
-
-// Teacher/owner moderation gate — same permission bar as routes/users.js's requireTeacherAccess
-const requireTeacherAccess = (req, res, next) => {
-    if (req.session.permission >= 4 || isOwner(req.session.token?.id)) {
-        next();
-    } else {
-        res.status(403).json({ ok: false, error: 'Insufficient permissions' });
-    }
-};
 
 // DELETE /api/custom-playlists/:id — teacher moderation: remove any student's
 // custom playlist from the caller's current class (not just their own).

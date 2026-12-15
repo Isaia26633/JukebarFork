@@ -1,16 +1,7 @@
 const express = require('express');
 const router = express.Router();
-const { isAuthenticated } = require('../middleware/auth');
+const { isAuthenticated, requireTeacherAccess } = require('../middleware/auth');
 const { isOwner } = require('../utils/owners');
-
-// Middleware to check if user has teacher permissions
-const requireTeacherAccess = (req, res, next) => {
-    if (req.session.permission >= 4 || isOwner(req.session.token?.id)) {
-        next();
-    } else {
-        return res.status(403).json({ error: 'Insufficient permissions' });
-    }
-};
 
 // Get all users (for teacher panel)
 router.get('/api/users', isAuthenticated, requireTeacherAccess, async (req, res) => {

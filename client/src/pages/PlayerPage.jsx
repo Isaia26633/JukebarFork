@@ -132,7 +132,7 @@ export function PlayerPage({ session }) {
           className="player-banned-banner"
           type="error"
           banner
-          message="You have been banned from Jukebar. ROFL COULD NEVER BE ME AHAHAHAHAHAH"
+          message="You have been banned from Jukebar. Contact your teacher."
         />
       )}
     </div>

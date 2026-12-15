@@ -84,7 +84,7 @@ export function LeaderboardPage() {
         <span>
           {name}
           {/* ignore this */}
-          {!!user.isBanned && <Tag color="error" style={{ marginLeft: 8 }}>BANNED LOL</Tag>}
+          {!!user.isBanned && <Tag color="error" style={{ marginLeft: 8 }}>BANNED</Tag>}
         </span>
       ),
     },

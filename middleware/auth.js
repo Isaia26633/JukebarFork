@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const { isOwner } = require('../utils/owners');
 
 function isAuthenticated(req, res, next) {
     if (req.session.user) {
@@ -30,6 +31,15 @@ function isAuthenticated(req, res, next) {
     }
 }
 
+function requireTeacherAccess(req, res, next) {
+    if (req.session.permission >= 4 || isOwner(req.session.token?.id)) {
+        next();
+    } else {
+        return res.status(403).json({ error: 'Insufficient permissions' });
+    }
+}
+
 module.exports = {
-    isAuthenticated
+    isAuthenticated,
+    requireTeacherAccess
 };
